@@ -1,0 +1,150 @@
+<Window xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" Title="Freefall" Width="390" SizeToContent="Height" WindowStyle="None" AllowsTransparency="True" Background="Transparent" FontSize="13" FontFamily="Segoe UI" Foreground="{DynamicResource Ink}" ResizeMode="NoResize" WindowStartupLocation="CenterScreen" UseLayoutRounding="True" TextOptions.TextFormattingMode="Display">
+<Window.Resources>
+ <SolidColorBrush x:Key="Ink" Color="#17191F"/><SolidColorBrush x:Key="Soft" Color="#555C6D"/><SolidColorBrush x:Key="Muted" Color="#858C9B"/><SolidColorBrush x:Key="Base" Color="#FFFFFF"/><SolidColorBrush x:Key="Low" Color="#F1F2F4"/><SolidColorBrush x:Key="Line" Color="#DFE0E4"/><SolidColorBrush x:Key="Brand" Color="#FD5A27"/>
+ <LinearGradientBrush x:Key="Flame" StartPoint=".3,0" EndPoint=".4,1"><GradientStop Color="#FF8A5D" Offset="0"/><GradientStop Color="#FF5825" Offset="1"/></LinearGradientBrush>
+ <Style TargetType="Button">
+  <Setter Property="Foreground" Value="{DynamicResource Soft}"/><Setter Property="Background" Value="Transparent"/><Setter Property="FontSize" Value="12"/><Setter Property="FontWeight" Value="SemiBold"/><Setter Property="Padding" Value="5,4"/><Setter Property="Cursor" Value="Hand"/>
+  <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="Button"><Border x:Name="Box" Background="{TemplateBinding Background}" Padding="{TemplateBinding Padding}" CornerRadius="8"><ContentPresenter VerticalAlignment="Center" HorizontalAlignment="Center"/></Border>
+    <ControlTemplate.Triggers><Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Box" Property="Opacity" Value=".78"/></Trigger><Trigger Property="IsPressed" Value="True"><Setter TargetName="Box" Property="Opacity" Value=".56"/></Trigger><Trigger Property="IsEnabled" Value="False"><Setter TargetName="Box" Property="Opacity" Value=".42"/></Trigger></ControlTemplate.Triggers>
+  </ControlTemplate></Setter.Value></Setter>
+ </Style>
+ <Style x:Key="Primary" TargetType="Button" BasedOn="{StaticResource {x:Type Button}}"><Setter Property="Padding" Value="14,8"/><Setter Property="Background" Value="{StaticResource Flame}"/><Setter Property="Foreground" Value="White"/><Setter Property="FontSize" Value="13"/></Style>
+ <Style TargetType="TextBox"><Setter Property="Background" Value="{DynamicResource Low}"/><Setter Property="Foreground" Value="{DynamicResource Ink}"/><Setter Property="CaretBrush" Value="{DynamicResource Brand}"/><Setter Property="VerticalContentAlignment" Value="Center"/><Setter Property="BorderThickness" Value="0"/><Setter Property="Padding" Value="8,6"/></Style>
+ <Style TargetType="CheckBox"><Setter Property="Foreground" Value="{DynamicResource Ink}"/><Setter Property="Margin" Value="0,6,0,6"/><Setter Property="VerticalContentAlignment" Value="Center"/></Style>
+ <Style TargetType="ComboBox"><Setter Property="VerticalContentAlignment" Value="Center"/><Setter Property="Height" Value="31"/><Setter Property="Padding" Value="7,4"/><Setter Property="BorderBrush" Value="#D5D6DF"/></Style>
+ <Style x:Key="Small" TargetType="TextBlock"><Setter Property="Foreground" Value="{DynamicResource Soft}"/><Setter Property="FontSize" Value="12"/><Setter Property="TextWrapping" Value="Wrap"/><Setter Property="LineHeight" Value="17"/></Style>
+ <Style x:Key="Title" TargetType="TextBlock"><Setter Property="FontWeight" Value="SemiBold"/><Setter Property="FontSize" Value="14"/><Setter Property="Margin" Value="0,0,0,8"/></Style>
+ <Style x:Key="Subtitle" TargetType="TextBlock" BasedOn="{StaticResource Small}"><Setter Property="FontWeight" Value="SemiBold"/><Setter Property="Foreground" Value="{DynamicResource Muted}"/></Style>
+ <Style x:Key="Tile" TargetType="Border"><Setter Property="CornerRadius" Value="10"/><Setter Property="Background" Value="{DynamicResource Low}"/><Setter Property="Padding" Value="11"/><Setter Property="Margin" Value="0,7,0,0"/></Style>
+ <Style x:Key="Rule" TargetType="Border"><Setter Property="Height" Value="1"/><Setter Property="Background" Value="{DynamicResource Line}"/></Style>
+</Window.Resources>
+<Grid><Border Margin="15" Background="{DynamicResource Base}" CornerRadius="15"><Border.Effect><DropShadowEffect BlurRadius="21" ShadowDepth="3" Opacity=".18"/></Border.Effect></Border><Border Background="{DynamicResource Base}" BorderBrush="{DynamicResource Line}" BorderThickness="1" Margin="15" CornerRadius="15">
+
+<StackPanel>
+ <DockPanel Name="Header" Background="Transparent" Margin="14,10,10,9" Height="26">
+  <Viewbox Width="16" Height="16" Margin="0,0,8,0"><Canvas Width="64" Height="64"><Path Data="M6 4 L44 15 C55 18 62 28 62 38 C62 52 51 62 38 62 C27 62 18 55 15 45 Z" Fill="{StaticResource Flame}"/></Canvas></Viewbox>
+  <Button Name="Gear" DockPanel.Dock="Right" FontFamily="Segoe MDL2 Assets" Content="&#xE713;" FontWeight="Normal" FontSize="15" Margin="7,0,0,0" ToolTip="Settings" AutomationProperties.Name="Settings"/>
+  <TextBlock Name="Status" DockPanel.Dock="Right" Text="Ready" FontSize="12" VerticalAlignment="Center" FontWeight="SemiBold" Foreground="{DynamicResource Soft}"/>
+  <Ellipse Name="Dot" DockPanel.Dock="Right" Width="6" Height="6" Fill="#35BD88" Margin="0,0,6,0"/>
+  <TextBlock Text="Freefall" FontSize="14" FontWeight="Bold" VerticalAlignment="Center"/>
+ </DockPanel>
+ <ScrollViewer Name="Viewport" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" MaxHeight="570">
+ <StackPanel>
+ <StackPanel Name="Simple" Visibility="Collapsed" Margin="18,4,18,16">
+ <Button Name="Orb" HorizontalAlignment="Center" Padding="0" Margin="0,14,0,14" AutomationProperties.Name="Start or stop voice">
+ <Grid Width="116" Height="116"><Ellipse Fill="#12FF6128"/><Ellipse Margin="8" Fill="#22FF6128"/>
+ <Ellipse Name="Core" Margin="16" Fill="{StaticResource Flame}"><Ellipse.Effect><DropShadowEffect BlurRadius="16" ShadowDepth="5" Color="#FF652F" Opacity=".33"/></Ellipse.Effect></Ellipse>
+ <Path Name="MicIcon" Stroke="White" StrokeThickness="2.8" StrokeStartLineCap="Round" StrokeEndLineCap="Round" HorizontalAlignment="Center" VerticalAlignment="Center" Data="M8 8 a7 7 0 0 1 14 0 L22 19 a7 7 0 0 1 -14 0 Z M2 18 C2 36 28 36 28 18 M15 32 L15 39 M9 39 L21 39"/>
+ <Border Name="StopIcon" Background="White" CornerRadius="5" Height="25" Width="25" Visibility="Collapsed"/></Grid></Button>
+ <TextBlock Name="VoiceTitle" Text="Start voice" FontSize="23" FontWeight="SemiBold" HorizontalAlignment="Center"/>
+ <TextBlock Name="VoiceNote" Style="{StaticResource Small}" Text="Choose an app, then tap the microphone." TextAlignment="Center" Margin="0,5,0,18" MaxHeight="53"/>
+ <StackPanel Name="SimpleOptions">
+ <Button Name="Apps" Background="{DynamicResource Low}" Padding="12,11"><DockPanel Width="291"><TextBlock FontFamily="Segoe MDL2 Assets" Text="&#xE7F4;" Margin="0,0,10,0" VerticalAlignment="Center"/><TextBlock Text="⌄" DockPanel.Dock="Right"/><TextBlock Name="AppName" FontSize="14" Text="Choose an app" TextTrimming="CharacterEllipsis" Foreground="{DynamicResource Ink}"/></DockPanel></Button>
+ <UniformGrid Rows="1" Margin="0,9,0,0"><Button Name="AgentPick" Padding="5,9" Background="{DynamicResource Low}" Margin="0,0,4,0" Content="ChatGPT  ⌄"/><Button Name="ActPick" Background="{DynamicResource Low}" Margin="4,0,0,0" Padding="5,9" Content="Background  ⌄"/></UniformGrid></StackPanel>
+ <TextBlock Name="Spoken" TextWrapping="Wrap" TextAlignment="Center" MaxHeight="86" TextTrimming="CharacterEllipsis" Margin="2,7,2,0"/>
+ </StackPanel>
+ <StackPanel Name="Home">
+  <StackPanel Name="Inputs" Margin="14,0,14,12">
+   <Border Background="{DynamicResource Low}" CornerRadius="9" BorderThickness="1" BorderBrush="{DynamicResource Line}" Padding="5,5,7,5">
+    <DockPanel>
+     <Button Name="Dictate" ToolTip="Dictate a task" AutomationProperties.Name="Dictate a task" Padding="0"><Border Width="29" Height="29" CornerRadius="15" BorderThickness="1.3" BorderBrush="{DynamicResource Brand}"><Viewbox Width="11" Height="14"><Path Stroke="{DynamicResource Brand}" StrokeThickness="1.7" StrokeStartLineCap="Round" StrokeEndLineCap="Round" Data="M5 5 a3 3 0 0 1 6 0 L11 10 a3 3 0 0 1 -6 0 Z M2 10 C2 18 14 18 14 10 M8 16 L8 19 M5 19 L11 19" /></Viewbox></Border></Button>
+     <Button Name="Run" DockPanel.Dock="Right" Background="{DynamicResource Base}" Padding="7,4" VerticalAlignment="Center" FontFamily="Consolas" ToolTip="Run task  •  Enter" Content="⌃Space"/>
+     <Grid Margin="7,0,5,0"><TextBlock Name="Prompt" Text="Ask Freefall to do something" VerticalAlignment="Center" Foreground="{DynamicResource Muted}" IsHitTestVisible="False"/><TextBox Name="Task" Padding="0" MaxLength="4000" FontSize="13.5" Background="Transparent" AutomationProperties.Name="Ask Freefall to do something"/></Grid>
+    </DockPanel>
+   </Border>
+   <DockPanel Margin="0,6,0,10"><TextBlock DockPanel.Dock="Right" Text="Instant: “scroll down”" Foreground="{DynamicResource Muted}" FontSize="11"/><TextBlock Name="TalkHint" FontSize="11" Foreground="{DynamicResource Soft}"/></DockPanel>
+<DockPanel><Button Name="Live" DockPanel.Dock="Right" Padding="0" AutomationProperties.Name="Live"><Border Name="Switch" Background="#B4B6BF" CornerRadius="10" Padding="2" Width="34" Height="20"><Ellipse Name="Thumb" Fill="White" Width="16" HorizontalAlignment="Left"/></Border></Button>
+<Ellipse Width="6" Height="6" Margin="0,0,8,0" Fill="{DynamicResource Muted}"/><StackPanel><TextBlock Text="Live" FontWeight="SemiBold"/><TextBlock Name="LiveLabel" Text="Talk while it watches and acts" Style="{StaticResource Small}"/></StackPanel></DockPanel>
+<Border Background="{DynamicResource Low}" CornerRadius="9" Margin="0,8,0,7" Padding="2">
+    <UniformGrid Rows="1" Height="26" Name="Segments">
+     <Button Name="Dry" Content="Dry-run"/><Button Name="BackgroundMode" Content="Background"/><Button Name="Drive" Content="Drive"/><Button Name="Guide" Content="Guide"/>
+    </UniformGrid>
+   </Border>
+   <TextBlock Name="Hint" Style="{StaticResource Small}"/>
+   <DockPanel Name="Scope" Margin="0,9,0,0">
+    <Button Name="Refresh" DockPanel.Dock="Right" ToolTip="Refresh apps" FontFamily="Segoe MDL2 Assets" Content="&#xE72C;" Margin="5,0,0,0"/>
+    <TextBlock Text="Share" Style="{StaticResource Small}" VerticalAlignment="Center" Margin="0,0,9,0"/>
+    <ComboBox Name="Target" Height="28" IsEditable="True" IsTextSearchEnabled="False" ToolTip="Share an app or the entire display" AutomationProperties.Name="Shared app"/>
+   </DockPanel>
+  </StackPanel>
+  <DockPanel Name="HandsRow" Margin="14,0,14,11"><Button Name="Hands" DockPanel.Dock="Right" Style="{StaticResource Primary}" Padding="13,6" Content="Start voice"/><StackPanel><TextBlock Text="Hands-free" FontWeight="SemiBold"/><TextBlock Name="HandsInfo" Style="{StaticResource Small}" Text="Speak one command at a time." MaxWidth="208" HorizontalAlignment="Left"/></StackPanel></DockPanel>
+  <Border Style="{StaticResource Rule}"/>
+  <StackPanel Name="Welcome" Margin="14,13,14,14">
+   <Border CornerRadius="11">
+    <Border.Background><LinearGradientBrush StartPoint=".5,0" EndPoint=".5,1"><GradientStop Color="#8FB6ED" Offset="0"/><GradientStop Color="#D6D9E7" Offset=".42"/><GradientStop Color="#FFD2AC" Offset=".73"/><GradientStop Color="#F9A37E" Offset="1"/></LinearGradientBrush></Border.Background>
+    <Grid Height="111">
+     <Canvas Width="320" Height="110">
+      <Border Background="#BFFFFFFF" CornerRadius="14" Padding="11,4" Canvas.Left="134" Canvas.Top="7"><TextBlock Text="Local" Foreground="#393940" FontSize="11" FontWeight="SemiBold"/></Border>
+      <Border Background="#BFFFFFFF" CornerRadius="14" Padding="11,4" Canvas.Left="26" Canvas.Top="25"><TextBlock Text="OpenRouter" Foreground="#393940" FontSize="11" FontWeight="SemiBold"/></Border>
+      <Border Background="#BFFFFFFF" CornerRadius="14" Padding="11,4" Canvas.Right="29" Canvas.Top="25"><TextBlock Text="Anthropic" Foreground="#393940" FontSize="11" FontWeight="SemiBold"/></Border>
+      <Border Background="#BFFFFFFF" CornerRadius="14" Padding="11,4" Canvas.Left="69" Canvas.Top="57"><TextBlock Text="OpenAI" Foreground="#393940" FontSize="11" FontWeight="SemiBold"/></Border>
+      <Border Background="#BFFFFFFF" CornerRadius="14" Padding="11,4" Canvas.Right="61" Canvas.Top="57"><TextBlock Text="Gemini" Foreground="#393940" FontSize="11" FontWeight="SemiBold"/></Border>
+      <Viewbox Width="44" Height="44" Canvas.Left="139" Canvas.Top="58"><Canvas Width="64" Height="64"><Path Data="M6 4 L44 15 C55 18 62 28 62 38 C62 52 51 62 38 62 C27 62 18 55 15 45 Z" Stroke="White" StrokeThickness="3.5" Fill="{StaticResource Flame}"><Path.Effect><DropShadowEffect BlurRadius="20" Color="#F54C17" Opacity=".52" ShadowDepth="5"/></Path.Effect></Path><Ellipse Fill="#66FFFFFF" Width="20" Height="13" Canvas.Left="21" Canvas.Top="19"><Ellipse.RenderTransform><RotateTransform Angle="-40" CenterX="10" CenterY="6"/></Ellipse.RenderTransform></Ellipse></Canvas></Viewbox>
+     </Canvas>
+    </Grid>
+   </Border>
+   <TextBlock Text="Try Freefall" FontWeight="Bold" FontSize="21" Margin="0,11,0,4"/>
+   <TextBlock Text="Watch a dry run on a simulated desktop. No key, screen access or internet connection needed." Style="{StaticResource Small}"/>
+   <StackPanel Orientation="Horizontal" Margin="0,12,0,0"><Button Name="Try" Style="{StaticResource Primary}" Content="See it work first"/><Button Name="Pick" Content="Pick a model" Margin="10,0,0,0"/></StackPanel>
+  </StackPanel>
+  <StackPanel Name="Now" Margin="14,12,14,12" Visibility="Collapsed">
+   <TextBlock Text="Now" Style="{StaticResource Subtitle}"/>
+   <Border Style="{StaticResource Tile}">
+    <StackPanel><DockPanel>
+      <Button Name="Stop" DockPanel.Dock="Right" Background="{DynamicResource Base}" Padding="9,4" Foreground="{DynamicResource Ink}"><StackPanel Orientation="Horizontal"><Border Background="#F04664" CornerRadius="2" Height="8" Width="8" Margin="0,0,5,0"/><TextBlock Text="Stop"/></StackPanel></Button>
+      <TextBlock Name="Clock" FontFamily="Consolas" Foreground="{DynamicResource Soft}" DockPanel.Dock="Right" Margin="6,0,8,0" VerticalAlignment="Center"/>
+      <TextBlock Name="Title" FontSize="14" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" FontWeight="Bold"/>
+     </DockPanel>
+     <StackPanel Name="Steps" Margin="0,7,0,0"/>
+     <TextBlock Name="Answer" Margin="0,7,0,0" TextWrapping="Wrap" TextTrimming="CharacterEllipsis" MaxHeight="130"/>
+     <StackPanel Orientation="Horizontal" Margin="-4,4,0,0" Name="Extras"><Button Name="Copy" Content="Copy"/><Button Name="Details" Content="Details"/><Button Name="Dismiss" Content="Dismiss"/></StackPanel>
+    </StackPanel>
+   </Border>
+  </StackPanel>
+  <Border Style="{StaticResource Rule}"/>
+  <StackPanel Margin="14,9,14,11">
+   <DockPanel><Button Name="All" DockPanel.Dock="Right" Content="See all" Padding="0,3"/><TextBlock Text="Recent" Style="{StaticResource Subtitle}" VerticalAlignment="Center"/></DockPanel>
+   <StackPanel Name="Recent"/>
+  </StackPanel>
+ </StackPanel>
+ <StackPanel Name="Settings" Visibility="Collapsed">
+<Grid Height="442"><Grid.ColumnDefinitions><ColumnDefinition Width="170"/><ColumnDefinition/></Grid.ColumnDefinitions>
+<Border Background="{DynamicResource Low}" CornerRadius="10" Margin="5,0,0,0" Padding="8,12"><StackPanel>
+<TextBlock Text="Settings" FontWeight="Bold" FontSize="18" Margin="9,0,0,15"/><WrapPanel Name="Tabs" Orientation="Vertical"/></StackPanel></Border>
+<DockPanel Grid.Column="1" Margin="20,0,20,14">
+<DockPanel DockPanel.Dock="Top" Margin="0,2,0,18"><Button Name="Done" DockPanel.Dock="Right" Style="{StaticResource Primary}" Content="Done" Padding="13,5"/><TextBlock Name="PaneTitle" FontWeight="Bold" FontSize="21"/></DockPanel>
+<ScrollViewer VerticalScrollBarVisibility="Auto"><Border Background="{DynamicResource Low}" CornerRadius="12" Padding="16"><StackPanel>
+<StackPanel Name="Models">
+   <TextBlock Text="Pick a model" Style="{StaticResource Title}"/>
+   <ComboBox Name="Provider" AutomationProperties.Name="Provider"/>
+   <TextBlock Name="ProviderHelp" Style="{StaticResource Small}" Margin="0,8,0,7"/>
+   <StackPanel Name="ModelRow"><TextBlock Text="Model ID" Style="{StaticResource Subtitle}"/><TextBox Name="Model" Background="{DynamicResource Base}" Margin="0,4,0,9" AutomationProperties.Name="Model ID"/></StackPanel>
+   <StackPanel Name="Secret"><TextBlock Text="API key" Style="{StaticResource Subtitle}"/><PasswordBox Name="Key" BorderThickness="0" Background="{DynamicResource Base}" Foreground="{DynamicResource Ink}" Padding="8,7" Margin="0,4,0,6" AutomationProperties.Name="API key"/><CheckBox Name="Remember" Content="Protect and save key with Windows DPAPI"/></StackPanel>
+  </StackPanel>
+  <StackPanel Name="General"><TextBlock Text="Behaviour" Style="{StaticResource Title}"/><DockPanel Margin="0,0,0,14"><TextBlock Text="Input mode" VerticalAlignment="Center" Width="140"/><ComboBox Name="DefaultMode"/></DockPanel><TextBlock Text="Appearance" Style="{StaticResource Title}"/><ComboBox Name="Theme" AutomationProperties.Name="Theme"/><CheckBox Name="Buddy" Content="Show the floating companion"/><CheckBox Name="Follow" Content="Follow my pointer while idle"/><CheckBox Name="Top" Content="Keep the panel on top"/><CheckBox Name="Motion" Content="Reduce motion"/><TextBlock Text="Drawing on screen" Style="{StaticResource Title}" Margin="0,15,0,4"/><CheckBox Name="Drawing" IsChecked="True" Content="Let Freefall draw on my screen"/><DockPanel Margin="0,8,0,6"><TextBlock Width="140" VerticalAlignment="Center" Text="Pointer speed"/><ComboBox Name="Speed"/></DockPanel><Button Name="SetupAgain" Background="{DynamicResource Base}" Margin="0,10,0,0" Content="Run onboarding again"/></StackPanel>
+  <StackPanel Name="Voice"><TextBlock Text="Voice" Style="{StaticResource Title}"/><ComboBox Name="Language" AutomationProperties.Name="Speech recognizer"/><TextBlock Text="Whisper Tiny works offline. Click the mic to start and stop, or hold your shortcut. Review before running." Style="{StaticResource Small}" Margin="0,8,0,9"/><CheckBox Name="Speak" Content="Speak replies on this PC"/><TextBlock Text="Speaking rate" Style="{StaticResource Subtitle}" Margin="0,10,0,4"/><Slider Name="Rate" Minimum="-6" Maximum="6" IsSnapToTickEnabled="True" TickFrequency="1"/><Button Name="TestSpeech" Content="Test voice" Background="{DynamicResource Low}" Margin="0,8,0,0"/></StackPanel>
+  <StackPanel Name="Safety"><TextBlock Text="Control and safety" Style="{StaticResource Title}"/><CheckBox Name="DriveConsent" Content="Allow Drive for one shared app"/><TextBlock Name="DriveNote" Style="{StaticResource Small}"/><TextBlock Style="{StaticResource Small}" Margin="0,9,0,0" Text="Press Esc twice to stop. Freefall can make mistakes. Use Dry-run first and review each request. A timed-out confirmation is declined."/></StackPanel>
+  <StackPanel Name="Shortcuts"><TextBlock Text="Push to talk" Style="{StaticResource Title}"/><ComboBox Name="Hotkey" AutomationProperties.Name="Talk shortcut"/><TextBlock Name="HotkeyInfo" Style="{StaticResource Small}" Margin="0,8,0,10"/><TextBlock Text="Enter     Run the task&#x0a;Esc        Cancel speech or hide panel&#x0a;Esc ×2   Stop all input" TextWrapping="Wrap"/></StackPanel>
+  <StackPanel Name="Privacy"><TextBlock Text="Screen sharing" Style="{StaticResource Title}"/><TextBlock Style="{StaticResource Small}" Text="Freefall shows the recipients before each task or hands-free session. Screen sharing, or use Whole desktop in Voice view to work across apps after approval. Your task, screenshots and available app text are shared. Screenshots can include sensitive information. Local servers may have their own network settings."/><CheckBox Name="Keep" Content="Keep tasks, answers and steps until I quit" IsChecked="True"/><Button Name="Clear" Background="{DynamicResource Low}" Content="Clear history" Margin="0,9,0,0"/></StackPanel>
+  <StackPanel Name="About"><TextBlock Text="Freefall for Windows" Style="{StaticResource Title}"/><TextBlock Style="{StaticResource Small}" Text="Independent Windows adaptation of Freefall 0.3.0. Based on the MIT-licensed app by Freefall contributors."/><Button Name="Again" Content="Run onboarding again" Background="{DynamicResource Low}" Margin="0,12,0,0"/><Button Name="Help" Background="{DynamicResource Low}" Content="Open quick guide" Margin="0,12,0,0"/></StackPanel>
+ </StackPanel>
+ </Border></ScrollViewer></DockPanel></Grid></StackPanel>
+<StackPanel Name="History" Visibility="Collapsed">
+<Grid Height="442"><Grid.ColumnDefinitions><ColumnDefinition Width="230"/><ColumnDefinition/></Grid.ColumnDefinitions>
+<Border Background="{DynamicResource Low}" Margin="5,0,0,0" CornerRadius="10" Padding="10"><DockPanel>
+<TextBlock Text="History" DockPanel.Dock="Top" Margin="6,1,0,10" FontSize="18" FontWeight="Bold"/>
+<TextBox Name="Search" Background="{DynamicResource Base}" DockPanel.Dock="Top" ToolTip="Search tasks" AutomationProperties.Name="Search tasks"/>
+<ScrollViewer VerticalScrollBarVisibility="Auto"><StackPanel Name="Matches" Margin="0,8,0,0"/></ScrollViewer></DockPanel></Border>
+<DockPanel Grid.Column="1" Margin="20,0,20,12">
+<DockPanel DockPanel.Dock="Top"><Button Name="Back" Content="Done" Style="{StaticResource Primary}" DockPanel.Dock="Right"/><TextBlock Name="RecordTitle" FontWeight="Bold" FontSize="19" TextTrimming="CharacterEllipsis"/></DockPanel>
+<TextBlock Name="RecordMeta" Style="{StaticResource Small}" DockPanel.Dock="Top" Margin="0,6,0,14"/>
+<StackPanel DockPanel.Dock="Bottom" Orientation="Horizontal" Margin="0,10,0,0"><Button Name="Reuse" Background="{DynamicResource Low}" Content="Use task again" Padding="12,7"/><Button Name="CopyRecord" Margin="8,0,0,0" Content="Copy answer"/></StackPanel>
+<ScrollViewer VerticalScrollBarVisibility="Auto"><StackPanel><TextBlock Name="RecordText" TextWrapping="Wrap" Margin="0,0,0,14"/><StackPanel Name="RecordSteps"/></StackPanel></ScrollViewer></DockPanel></Grid></StackPanel>
+<StackPanel Name="Report" Margin="14,0,14,14" Visibility="Collapsed"><DockPanel><Button Name="CloseReport" DockPanel.Dock="Right" Content="Done"/><TextBlock Text="Session details" Style="{StaticResource Title}"/></DockPanel><TextBox Name="Log" IsReadOnly="True" TextWrapping="Wrap" MaxHeight="310" VerticalScrollBarVisibility="Auto" FontFamily="Consolas" FontSize="12"/></StackPanel>
+ </StackPanel>
+ </ScrollViewer>
+ <Border Style="{StaticResource Rule}"/>
+ <DockPanel Margin="10,6,10,7"><Button Name="HistoryBtn" Content="History"/><Button Name="Prefs" Content="Settings" Margin="5,0,0,0"/><Button Name="Quit" Content="Quit" DockPanel.Dock="Right"/><Button Name="Hide" Content="Hide" DockPanel.Dock="Right"/><Button Name="SimpleToggle" DockPanel.Dock="Right" Content="Voice view"/><Button Name="Source" Foreground="{DynamicResource Muted}" FontSize="11"/></DockPanel>
+</StackPanel>
+</Border></Grid>
+</Window>

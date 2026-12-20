@@ -1,0 +1,21 @@
+Freefall for Windows x64 | Independent preview
+Extract the whole folder. Open Freefall.exe as a standard Windows user.
+Choose Whole desktop and Drive to work across apps on the primary screen.
+Choose Dry run to preview. Use a single app in Background to keep the
+system pointer still. The separate Live switch needs a supported API key.
+
+Click the microphone, read the sharing prompt and confirm only when ready.
+For example, say “open calculator” or “open notepad”. Wait for Listening
+before your next request. Say “stop” while listening or press F8 at any time.
+Freefall minimizes during desktop control. The small status bar stays visible.
+Nearby voices may trigger commands. Keep sensitive windows closed. Watch each
+step. Risk checks can miss actions. Do not use this preview for payments,
+private messages or sensitive data. Do not run as administrator.
+
+Whisper transcribes locally. ChatGPT needs a signed-in Microsoft Store Codex
+app and available usage. Hosted models receive screenshots, transcribed
+tasks and available screen text. Use Offline commands for a limited set of
+local actions. Settings > Voice lets you select a language. Recognition can
+be inaccurate, especially with mixed languages. Spoken replies use Windows
+voices. Each session lasts up to six minutes. Audio pauses during tasks.
+The app is unsigned. See README.md for build information and limitations.

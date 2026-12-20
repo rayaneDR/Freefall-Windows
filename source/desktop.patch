@@ -1,0 +1,273 @@
+diff --git a/clients/core/src/runner.rs b/clients/core/src/runner.rs
+index 5eabc9e..6db113a 100644
+--- a/clients/core/src/runner.rs
++++ b/clients/core/src/runner.rs
+@@ -215,6 +215,12 @@ pub fn run_with_output(
+     cfg.owner_token = hooks.owner_token.clone().or_else(|| owner::from_env(&a.brain));
+     let verified = cfg.owner_token.is_some();
+     cfg.mode = a.mode;
++    if a.mode==Mode::Drive {
++        if !crate::session::desktop() || !verified || (a.private.is_none() && std::env::var("FF_WORKSPACE").as_deref()!=Ok("approved")) || a.fake || hooks.consent.is_none() {
++            return Err("Drive needs a verified desktop session and explicit scope approval.".into());
++        }
++        cfg.drive_consent=true;
++    }
+     if let Some(name) = &a.private {
+         // Select once. Capture still checks the bound instance on every frame.
+         let display = if cfg.platform.as_deref() == Some("windows") {
+@@ -332,6 +338,7 @@ fn wait_for_task<T: Transport>(
+     mut elapsed: impl FnMut() -> Duration,
+ ) -> Result<(), String> {
+     let mut last_frame = Duration::ZERO;
++    let live=crate::session::desktop() && std::env::var("FF_WINDOWS_LIVE").as_deref()==Ok("1");
+     loop {
+         let remaining = budget.saturating_sub(elapsed());
+         if remaining.is_zero() {
+@@ -346,7 +353,7 @@ fn wait_for_task<T: Transport>(
+             return Ok(()); // Esc twice while a batch ran
+         }
+         match event {
+-            Some(BrainEvent::TaskUpdated(t)) => match t.state.as_str() {
++            Some(BrainEvent::TaskUpdated(t)) if !live => match t.state.as_str() {
+                 "done" => return Ok(()),
+                 "stopped" => return Err("task stopped".into()),
+                 _ => {}
+@@ -354,7 +361,7 @@ fn wait_for_task<T: Transport>(
+             // The brain refused the request before any task existed: no task
+             // will ever end, so stop now with its words instead of waiting
+             // out --seconds and saying "timed out".
+-            Some(BrainEvent::Error(e)) if REFUSED_REQUEST.contains(&e.code.as_str()) => return Err(e.message),
++            Some(BrainEvent::Error(e)) if live || REFUSED_REQUEST.contains(&e.code.as_str()) => return Err(e.message),
+             _ => {}
+         }
+         // A read can cross both the refresh interval and the task timeout.
+diff --git a/clients/core/src/session.rs b/clients/core/src/session.rs
+index ac2216b..ed21c98 100644
+--- a/clients/core/src/session.rs
++++ b/clients/core/src/session.rs
+@@ -21,6 +21,26 @@ use crate::protocol::*;
+ use crate::safety::{self, ConfirmPolicy, Decision, InputArbiter, UserEvent};
+ use crate::transport::{Incoming, Transport};
+ 
++use std::sync::atomic::{AtomicBool,Ordering};
++static GUI_STOP: AtomicBool=AtomicBool::new(false);
++static GUI_REPLY: std::sync::Mutex<String>=std::sync::Mutex::new(String::new());
++pub fn desktop()->bool {
++    static ENABLED:std::sync::OnceLock<bool>=std::sync::OnceLock::new();
++    *ENABLED.get_or_init(||{
++        if std::env::var("FREEFALL_DESKTOP").as_deref()!=Ok("1"){return false;}
++        std::thread::spawn(||{
++            for line in std::io::stdin().lines().map_while(Result::ok){
++                if line=="STOP" {break;}
++                if line.len()<100 { *GUI_REPLY.lock().unwrap()=line; }
++            }
++            GUI_STOP.store(true,Ordering::SeqCst);
++        });
++        true
++    })
++}
++pub fn stop_requested()->bool { GUI_STOP.load(Ordering::SeqCst) }
++fn ui(data:Value){ if desktop(){println!("@FF {}",data);} }
++
+ #[derive(Debug, Clone)]
+ pub struct ClientConfig {
+     /// `client` in session.create, e.g. "freefall-windows/0.2".
+@@ -286,6 +306,12 @@ impl<T: Transport> Client<T> {
+     }
+ 
+     pub fn send_text(&mut self, text: &str) -> Result<(), String> {
++        if desktop() && std::env::var("FF_WINDOWS_LIVE").as_deref()==Ok("1") {
++            if self.binding().is_none() || self.cfg.owner_token.is_none() || self.cfg.mode==Mode::Drive {
++                return Err("Live needs an authenticated private session in a non-Drive mode.".into());
++            }
++            return self.send("live.start",&json!({"speak":true}));
++        }
+         self.send(ev::INPUT_TEXT_APPEND, &json!({ "text": text }))
+     }
+ 
+@@ -403,6 +429,17 @@ impl<T: Transport> Client<T> {
+             Some(Incoming::Text(t)) => t,
+         };
+         let event = BrainEvent::parse(&text)?;
++        if desktop() && let Ok(e)=serde_json::from_str::<Envelope>(&text) && e.kind=="live.state" {
++            ui(json!({"op":"live","data":e.data}));
++            if e.data["on"]==false {
++                return Err(e.data["error"].as_str().unwrap_or("Live session ended.").to_owned());
++            }
++        }
++        if desktop() && let Ok(e)=serde_json::from_str::<Envelope>(&text)
++            && matches!(e.kind.as_str(),"ink.draw"|"ink.clear"|"companion.move"|"pointer.move"|"say"|"task.updated"|"computer.safety.started"|"computer.safety.finished"){
++            let map=self.frames.back().map(|(_,m)|json!([m.region,m.frame]));
++            ui(json!({"op":"wire","type":e.kind,"data":e.data,"map":map}));
++        }
+         self.handle(&event)?;
+         Ok(Some(event))
+     }
+@@ -427,7 +464,25 @@ impl<T: Transport> Client<T> {
+                 self.run_queue()?;
+             }
+             BrainEvent::ConfirmRequest(r) => {
+-                let approved = self.cfg.confirm == ConfirmPolicy::Approve && !self.stopped;
++                let mut approved = self.cfg.confirm == ConfirmPolicy::Approve && !self.stopped;
++                if desktop() && self.cfg.owner_token.is_some() && !self.stopped && ((self.cfg.mode==Mode::Background && self.binding().is_some()) || self.cfg.mode==Mode::Drive){
++                    let ticket=owner::random_hex()?;
++                    let secs=r.countdown_s.clamp(1.0,60.0);
++                    *GUI_REPLY.lock().unwrap()=String::new();
++                    ui(json!({"op":"confirm","ticket":ticket,"summary":r.summary,"seconds":secs}));
++                    let start=Instant::now();
++                    while start.elapsed().as_secs_f64()<secs && !self.stopped {
++                        self.poll_user()?;
++                        if self.stopped {break;}
++                        let reply=std::mem::take(&mut *GUI_REPLY.lock().unwrap());
++                        if reply==format!("DENY {ticket}"){break;}
++                        if reply==format!("ALLOW {ticket}") && start.elapsed().as_millis()>=500 {
++                            approved=true;break;
++                        }
++                        std::thread::sleep(Duration::from_millis(30));
++                    }
++                    ui(json!({"op":"closeConfirm"}));
++                }
+                 self.log.push(format!("confirm {:?}: {}", approved, r.summary));
+                 self.send(
+                     ev::CONFIRM_REPLY,
+@@ -483,7 +538,12 @@ impl<T: Transport> Client<T> {
+                 }
+                 self.wake = None;
+             }
++            if desktop(){
++                let map=self.frames.back().map(|(_,m)|json!([m.region,m.frame]));
++                ui(json!({"op":"action","line":c.line,"map":map}));
++            }
+             let result = self.execute(&c);
++            if desktop(){ui(json!({"op":"result","ok":result.ok,"error":result.error}));}
+             self.finished.push(result);
+             self.queue.pop_front();
+         }
+@@ -614,6 +674,13 @@ impl<T: Transport> Client<T> {
+     /// Feed everything the user did since the last poll to the session.
+     /// Returns the strongest decision (KillAll over Interrupt over Ignore).
+     pub fn poll_user(&mut self) -> Result<Decision, String> {
++        if desktop() && GUI_STOP.load(Ordering::SeqCst) && !self.stopped{
++            self.stopped=true;
++            self.release_input();
++            self.queue.clear();
++            self.wake=None;
++            return Ok(Decision::KillAll);
++        }
+         let events = match self.monitor.as_mut() {
+             Some(m) => m(),
+             None => return Ok(Decision::Ignore),
+@@ -642,6 +709,19 @@ impl<T: Transport> Client<T> {
+         if self.cfg.mode == Mode::DryRun {
+             return Ok(json!({ "via": "dry-run", "planned": ["open"] }));
+         }
++        #[cfg(windows)]
++        if self.cfg.mode==Mode::Drive && self.binding().is_none() && self.cfg.drive_consent && desktop() && self.cfg.owner_token.is_some() && !GUI_STOP.load(Ordering::SeqCst) {
++           let exe=match app(name).as_str(){
++             "calculator"|"calc"|"calculatrice" => "System32\\calc.exe",
++             "notepad"|"bloc-notes" => "System32\\notepad.exe",
++             "paint"|"mspaint" => "System32\\mspaint.exe",
++             "explorer"|"file explorer"|"files" => "explorer.exe",
++             _=>return Err("Use the visible Start menu to find the app by name.".into())
++           };
++           let win=std::env::var_os("SystemRoot").ok_or("Windows directory missing")?;
++           std::process::Command::new(std::path::PathBuf::from(win).join(exe)).spawn().map_err(|_|"Could not start that app")?;
++           return Ok(json!({"via":"open","app":name}));
++        }
+         Err("bad_command: this client cannot open apps or folders yet".into())
+     }
+ 
+@@ -680,6 +760,9 @@ impl<T: Transport> Client<T> {
+                 && (e.h - el.h).abs() <= 1
+         };
+         let current = now.into_iter().find(same).ok_or("stale_target")?;
++        if desktop() && let Ok((x,y))=m.to_global((current.x+current.w/2) as i64,(current.y+current.h/2) as i64){
++            ui(json!({"op":"point","x":x,"y":y}));
++        }
+         let action = match line {
+             Line::PressElement { .. } => AxAction::Press,
+             Line::FocusElement { .. } => AxAction::Focus,
+diff --git a/clients/windows/src/lib.rs b/clients/windows/src/lib.rs
+index 2734695..62fc85e 100644
+--- a/clients/windows/src/lib.rs
++++ b/clients/windows/src/lib.rs
+@@ -60,14 +60,41 @@ pub fn disclosure(a: &Args) -> String {
+ /// The binary: `--fake` runs the fake backends on any OS; otherwise the real
+ /// Windows backends (Windows only).
+ pub fn main() -> i32 {
+-    let args: Vec<String> = std::env::args().skip(1).collect();
+-    let a = match runner::parse_args(&args) {
++    let mut args: Vec<String> = std::env::args().skip(1).collect();
++    // This GUI-only switch never changes how a CLI --mode drive request is parsed.
++    let desktop_drive = args.first().is_some_and(|s| s=="--desktop-drive");
++    if desktop_drive { args.remove(0); }
++    #[allow(unused_mut)]
++    let mut a = match runner::parse_args(&args) {
+         Ok(a) => a,
+         Err(e) => {
+             eprintln!("{e}");
+             return 2;
+         }
+     };
++    if desktop_drive {
++        #[cfg(not(windows))]
++        return 2;
++        #[cfg(windows)] {
++            use windows::Win32::UI::WindowsAndMessaging::{MessageBoxW, MB_YESNO,MB_DEFBUTTON2,MB_ICONWARNING,MB_TOPMOST,IDYES};
++            use windows::core::HSTRING;
++            use freefall_client_core::{protocol::Mode, owner};
++            let workspace=a.private.is_none() && std::env::var("FF_WORKSPACE").as_deref()==Ok("approved") && a.yes;
++            if a.fake || a.mode!=Mode::DryRun || (!workspace && a.private.is_none()) || a.text.is_none() ||
++                owner::from_env(&a.brain).is_none() || !a.brain.starts_with("ws://127.0.0.1:") ||
++                !freefall_client_core::session::desktop() { return 2; }
++            if !workspace {
++            let app=a.private.as_deref().unwrap();
++            let msg=HSTRING::from(format!("Allow Freefall to move your real pointer and use the keyboard inside {app} for this task?\n\nBring {app} to the front after choosing Yes. Press Esc twice to stop. Commands outside the app are refused."));
++            // SAFETY: valid UTF-16 strings, synchronous modal prompt. Default is No.
++            if unsafe {MessageBoxW(None,&msg,&HSTRING::from("Freefall • Allow Drive once?"),MB_YESNO|MB_DEFBUTTON2|MB_ICONWARNING|MB_TOPMOST)} != IDYES {
++                eprintln!("Drive was cancelled.");return 4;
++            }
++            std::thread::sleep(std::time::Duration::from_millis(2400));
++            }
++            a.mode=Mode::Drive;
++        }
++    }
+     let print = |line: String| println!("{line}");
+     let result = if a.fake {
+         // --fake never starts a brain: it is the Start menu entry's check
+diff --git a/clients/windows/src/win/input.rs b/clients/windows/src/win/input.rs
+index 173be88..53bbf55 100644
+--- a/clients/windows/src/win/input.rs
++++ b/clients/windows/src/win/input.rs
+@@ -244,6 +244,31 @@ impl WinInput {
+                 owned_by(front, target),
+             )?;
+         }
++        if target.is_none() && freefall_client_core::session::desktop() {
++            let foreground=unsafe{GetForegroundWindow()};
++            let pid=probe::pid_of(foreground);
++            let image=probe::image_path(pid).unwrap_or_default().to_ascii_lowercase();
++            let leaf=image.rsplit('\\').next().unwrap_or("");
++            if matches!(leaf,"freefall.exe"|"talk.exe"|"cmd.exe"|"pwsh.exe"|"powershell.exe"|"windowsterminal.exe"|"regedit.exe"|"consent.exe"|"credentialuibroker.exe"|"keepass.exe"|"1password.exe"|"bitwarden.exe") {
++                return Err("protected foreground window".into());
++            }
++            if let Some(PlannedEvent::MouseMove{x,y})=events.first() && self.held.names().is_empty() {
++               let mut p=POINT::default();
++               unsafe {GetCursorPos(&mut p)}.map_err(err("cursor"))?;
++               let count=monitor::user_input_count();
++               let dx=x-p.x as f64;let dy=y-p.y as f64;
++               let frames=if dx.hypot(dy)<16.0 {0} else {match std::env::var("FF_SPEED").as_deref(){Ok("0")=>23,Ok("2")=>6,_=>13}};
++               for i in 1..=frames {
++                  if monitor::user_input_count()!=count || freefall_client_core::session::stop_requested(){return Err("interrupted by user".into());}
++                  let u=i as f64/(frames+1) as f64;let f=u*u*(3.0-2.0*u);
++                  let (screen,layout)=screen_and_layout();
++                  keys::drive(&[PlannedEvent::MouseMove{x:p.x as f64+dx*f,y:p.y as f64+dy*f}],screen,&layout_fn(layout),&mut self.held,&mut send,&mut |_|{},&mut |_,_|Ok(()))?;
++                  std::thread::sleep(Duration::from_millis(12));
++               }
++               if monitor::user_input_count()!=count{return Err("interrupted by user".into());}
++            }
++            if freefall_client_core::session::stop_requested(){return Err("stopped".into());}
++        }
+         let (screen, front_layout) = screen_and_layout();
+         let layout = self.held_layout.for_batch(front_layout);
+         // Checked again before each typed character after the first (#939
