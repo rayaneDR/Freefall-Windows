@@ -6,6 +6,8 @@
 
 An independent Windows x64 port of [Freefall](https://github.com/walidboulanouar/freefall) with local speech recognition and a floating voice panel.
 
+**[Download Windows x64 · portable ZIP](https://github.com/rayaneDR/Freefall-Windows/raw/77b46ba89dcd0f81e412dc8db6c3e40104fc2435/Freefall-PC-x64.zip)**  |  [SHA-256](SHA256SUMS)
+
 ![Freefall voice panel showing Whole desktop, ChatGPT and Drive](Freefall.png)
 
 </div>
